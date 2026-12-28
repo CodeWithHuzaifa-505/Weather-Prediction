@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeteoPredict - 3-Day Weather Predictor</title>
+    <meta name="description" content="Free next-day weather estimate for any city, with its accuracy tested against real past weather.">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-skybrand-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-skybrand-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-skybrand-500/20">
+                    <!-- Sun & Cloud Logo SVG -->
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none text-slate-900 dark:text-white">MeteoPredict</h1>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">3-Day Weather Predictor</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Quick Reset Button -->
+                <button id="reset-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 text-slate-700 dark:text-slate-200 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+
+                <!-- Theme Toggle Button -->
+                <button id="theme-toggle-btn" type="button" aria-label="Toggle Dark Mode" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Intro & Controls Bar -->
+        <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Next-Day Weather Estimate</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">A simple trend-based estimate from the last 2 or 3 days. For official warnings, check your national weather service.</p>
+            </div>
+
+            <!-- Analysis Mode Toggle (2-Day vs 3-Day) -->
+            <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 self-start md:self-auto">
+                <button id="mode-2day-btn" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition text-slate-600 dark:text-slate-300">
+                    2-Day Analysis
+                </button>
+                <button id="mode-3day-btn" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg transition bg-white dark:bg-slate-900 text-skybrand-600 dark:text-skybrand-500 shadow-sm">
+                    3-Day Analysis
+                </button>
+            </div>
+        </div>
+
+        <!-- Two Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left Column: Inputs + Chart (8 cols) -->
+            <div class="lg:col-span-8 flex flex-col gap-6">
+
+                <form id="city-form" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                    <label for="city" class="block text-sm font-bold mb-2">Load real weather for your city and test the accuracy</label>
+                    <div class="flex gap-2">
+                        <input id="city" required placeholder="e.g. Lahore" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        <button id="city-btn" class="px-4 py-2 rounded-xl bg-skybrand-600 text-white text-sm font-semibold whitespace-nowrap">Load &amp; Test</button>
+                    </div>
+                    <p id="city-status" role="status" class="mt-2 text-xs text-slate-500 dark:text-slate-400"></p>
+                    <div id="accuracy" class="hidden mt-3 grid grid-cols-2 gap-3">
+                        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-3"><p class="text-xs">Temperature within 2°C</p><p id="acc-temp" class="text-2xl font-bold"></p><p id="base-temp" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+                        <div class="rounded-xl bg-slate-100 dark:bg-slate-800 p-3"><p class="text-xs">Rain / no rain correct</p><p id="acc-rain" class="text-2xl font-bold"></p><p id="base-rain" class="text-xs text-slate-500 dark:text-slate-400"></p></div>
+                    </div>
+                </form>
+
+                <!-- Sample Data Presets Bar -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <svg class="w-4 h-4 text-skybrand-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Load Sample Data:
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" data-preset="sunny" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20 transition">
+                            ☀️ Sunny Trend
+                        </button>
+                        <button type="button" data-preset="rainy" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 dark:bg-sky-500/10 dark:hover:bg-sky-500/20 dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/20 transition">
+                            🌧️ Rainy Trend
+                        </button>
+                        <button type="button" data-preset="cooling" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/20 transition">
+                            ❄️ Cooling Trend
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Day-by-Day Input Cards Container -->
+                <div id="days-container" class="flex flex-col gap-4">
+                    <!-- Dynamic cards rendered by JS -->
+                </div>
+
+                <!-- Temperature Trend Chart Card (Inline Responsive SVG) -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">Temperature Trend &amp; Prediction</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Solid line shows historical observations; dashed line extends to the next-day estimate.</p>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">°C</span>
+                    </div>
+                    <div id="chart-wrapper" class="w-full h-56 sm:h-64">
+                        <!-- Inline SVG Chart injected by JS -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column: Sticky Live Results Summary Panel (4 cols) -->
+            <div class="lg:col-span-4 lg:sticky lg:top-24">
+                <section class="bg-gradient-to-br from-slate-900 to-slate-800 dark:from-skybrand-700/30 dark:to-slate-900 rounded-2xl p-6 text-white shadow-xl border border-slate-700/50 dark:border-skybrand-500/20">
+                    
+                    <div class="flex items-center justify-between mb-5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Next Day Estimate</span>
+                        <span id="confidence-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            Not tested yet
+                        </span>
+                    </div>
+
+                    <!-- Primary Condition Icon & Temperature -->
+                    <div class="flex flex-col items-center text-center py-4 px-3 rounded-2xl bg-white/5 border border-white/10 mb-5">
+                        <div id="forecast-icon" class="w-16 h-16 mb-2 text-amber-400 flex items-center justify-center">
+                            <!-- Inline SVG Weather Icon -->
+                        </div>
+                        <p id="forecast-condition" class="text-lg font-bold text-white">Clear / Sunny</p>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="forecast-temp" class="text-5xl font-extrabold tracking-tight text-white">24°</span>
+                            <span class="text-sm font-medium text-slate-400">C</span>
+                        </div>
+                        <p id="forecast-range" class="text-xs font-medium text-slate-300 mt-1">Average temperature</p>
+                    </div>
+
+                    <!-- Rain Probability Progress Bar -->
+                    <div class="mb-5">
+                        <div class="flex justify-between items-center text-xs font-medium mb-1.5">
+                            <span class="text-slate-300">Rain Probability</span>
+                            <span id="forecast-rain-prob" class="font-bold text-white">15%</span>
+                        </div>
+                        <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                            <div id="rain-progress-bar" class="h-full bg-gradient-to-r from-skybrand-500 to-indigo-400 rounded-full transition-all duration-500" style="width: 15%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Secondary Metrics Grid -->
+                    <div class="grid grid-cols-2 gap-3 mb-5">
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+                            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Humidity</p>
+                            <p id="forecast-humidity" class="text-xl font-bold text-white mt-0.5">45%</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-white/5 border border-white/10">
+                            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">Wind Speed</p>
+                            <p id="forecast-wind" class="text-xl font-bold text-white mt-0.5">12 <span class="text-xs font-normal text-slate-400">km/h</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Pressure Trend Indicator -->
+                    <div class="flex items-center justify-between text-sm px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 mb-5">
+                        <span class="text-slate-300 text-xs font-medium">Pressure Trend</span>
+                        <span id="forecast-pressure-trend" class="text-xs font-bold text-emerald-300">→ Steady</span>
+                    </div>
+
+                    <!-- Plain-Language Insight Box -->
+                    <div class="p-3.5 rounded-xl bg-skybrand-500/10 border border-skybrand-500/20 mb-6">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-skybrand-300 mb-1">Analyst Insight</p>
+                        <p id="forecast-insight" class="text-xs leading-relaxed text-slate-200">
+                            Stable barometric pressure and moderate humidity suggest another pleasant, clear day tomorrow.
+                        </p>
+                    </div>
+
+                    <!-- Copy Forecast Button -->
+                    <button id="copy-forecast-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-skybrand-600 hover:bg-skybrand-500 text-white text-sm font-semibold shadow-md shadow-skybrand-600/20 active:scale-[0.99] transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        Copy Forecast
+                    </button>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-400 dark:text-slate-500">
+        <p>MeteoPredict • Weather data by <a class="underline" href="https://open-meteo.com/">Open-Meteo.com</a></p>
+        <p id="creator-line" class="mt-1"></p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
